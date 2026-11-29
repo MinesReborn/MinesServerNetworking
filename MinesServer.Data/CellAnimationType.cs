@@ -17,4 +17,5 @@ public enum CellAnimationType : byte
     Legacy6Test,
     Legacy7Test,
     Legacy8Test,
+    CrustLife, // Кора медленно дышит и изредка бликует; в конфигурации клеток не используется — её назначает клиент.
 }
