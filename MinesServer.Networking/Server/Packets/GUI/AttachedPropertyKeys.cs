@@ -33,10 +33,10 @@ public static class AttachedPropertyKeys
     /// (клиент рисует крестик и закрывает окно этим элементом).
     public const string ServerWindowAction = "ServerWindow.Action";
 
-    /// Вариант кнопки (сейчас знает одно значение — "primary"): скин клиента
-    /// рисует главное действие — заливку сигналом со срезом угла и
-    /// состояние наведения. Кнопка без варианта — обычная клавиша скина.
-    public const string ButtonVariant = "Button.Variant";
+    /// Форма кнопки (сейчас знает одно значение — "notched"): клиент рисует
+    /// силуэт со срезом правого верхнего угла. Заливка и рамка остаются из
+    /// Style пакета; без Style форма остаётся без заливки.
+    public const string ButtonShape = "Button.Shape";
 
     /// Гарнитура текста: значения — имена из перечня клиента (Display = Exo 2,
     /// Mono = JetBrains Mono; пусто/неизвестно — основной текст, Onest).
