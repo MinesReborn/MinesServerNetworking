@@ -2,24 +2,20 @@ using MinesServer.Data;
 using MinesServer.Utils;
 using System;
 using System.Collections;
-using System.Linq;
 
 namespace MinesServer.Networking.Server.Packets.Inventory;
 
 /// <summary>
-/// Метаданные выбранного предмета: название, описание и геометрия установки.
-/// Клиент раскладывает Highlight и CellTypes плоским индексом
-/// <c>row * DX + column</c> (строка 0 — верхняя), поэтому длина обеих —
-/// ровно DX * DY; признак неустанавливаемого предмета — нулевая геометрия
-/// и пустые Highlight/CellTypes.
+/// Метаданные выбранного предмета (legacy-формат): название, описание и
+/// грубая геометрия установки. Клиент раскладывает Highlight плоским
+/// индексом <c>row * DX + column</c> (строка 0 — верхняя), поэтому длина
+/// битмаски — ровно DX * DY с выравниванием до кратного 32 бит; признак
+/// неустанавливаемого предмета — нулевая геометрия и пустой Highlight.
 /// </summary>
 /// <remarks>
-/// CellTypes расширяет Highlight словарём клетки (<see cref="PlacementCellType"/>):
-/// маска отличает только «занято/свободно», а клиентскому превью нужны дороги
-/// пака (не подсвечиваются) и якорь сетки (AnchorX/AnchorY). Блок эффекта
-/// (HasEffect + RadiusHalfCells/DiffCells/CenterDistance) описывает превью
-/// боевого применения: круг в полуклетках, граница квадрата поражения
-/// и дистанция его центра от игрока по взгляду.
+/// Точные данные превью (якорь сетки внутри футпринта, параметры круга
+/// поражения) пакет не несёт — они приходят один раз при входе в мир в
+/// <see cref="ItemCatalogPacket"/> и берутся сервером из items.json.
 /// </remarks>
 public readonly record struct SelectItemPacket(
     ItemType Item,
@@ -29,14 +25,7 @@ public readonly record struct SelectItemPacket(
     byte DY,
     byte Distance,
     bool Rotating,
-    BitArray Highlight,
-    byte AnchorX,
-    byte AnchorY,
-    PlacementCellType[] CellTypes,
-    bool HasEffect,
-    byte RadiusHalfCells,
-    byte DiffCells,
-    byte CenterDistance) : IRootServerPacket<SelectItemPacket>
+    BitArray Highlight) : IRootServerPacket<SelectItemPacket>
 {
     public ushort PacketCode => RootServerPacketCodeProvider.GetPacketCode<SelectItemPacket>();
 
@@ -52,12 +41,7 @@ public readonly record struct SelectItemPacket(
         sizeof(byte) + // DY
         sizeof(byte) + // Distance
         sizeof(bool) + // Rotating
-        BitmaskIntCount * 4 + // Highlight
-        sizeof(byte) + // AnchorX
-        sizeof(byte) + // AnchorY
-        DX * DY + // CellTypes
-        sizeof(bool) + // HasEffect
-        (HasEffect ? sizeof(byte) * 3 : 0); // RadiusHalfCells + DiffCells + CenterDistance
+        BitmaskIntCount * 4; // Highlight
 
     public int Encode(Span<byte> output)
     {
@@ -72,17 +56,6 @@ public readonly record struct SelectItemPacket(
         int[] bitmask = new int[BitmaskIntCount];
         Highlight.CopyTo(bitmask, 0);
         writer.WriteArray(bitmask);
-        writer.Write(AnchorX);
-        writer.Write(AnchorY);
-        writer.WriteArray(CellTypes);
-        writer.Write(HasEffect);
-        if (HasEffect)
-        {
-            writer.Write(RadiusHalfCells);
-            writer.Write(DiffCells);
-            writer.Write(CenterDistance);
-        }
-
         return writer.Position;
     }
 
@@ -97,17 +70,7 @@ public readonly record struct SelectItemPacket(
         byte distance = reader.ReadU1();
         bool rotating = reader.Read<bool>();
         var highlight = new BitArray(reader.ReadArray<int>((dx * dy + 31) / 32));
-        byte anchorX = reader.ReadU1();
-        byte anchorY = reader.ReadU1();
-        PlacementCellType[] cellTypes = reader.ReadArray<PlacementCellType>(dx * dy);
-        bool hasEffect = reader.Read<bool>();
-        // При выключенном блоке эффекта поля не пишутся: в записи нули,
-        // чтобы равенство записей совпадало с равенством кадров.
-        byte radiusHalfCells = hasEffect ? reader.ReadU1() : (byte)0;
-        byte diffCells = hasEffect ? reader.ReadU1() : (byte)0;
-        byte centerDistance = hasEffect ? reader.ReadU1() : (byte)0;
-        return new SelectItemPacket(item, name, description, dx, dy, distance, rotating,
-            highlight, anchorX, anchorY, cellTypes, hasEffect, radiusHalfCells, diffCells, centerDistance);
+        return new SelectItemPacket(item, name, description, dx, dy, distance, rotating, highlight);
     }
 
     public bool Equals(SelectItemPacket other)
@@ -117,16 +80,9 @@ public readonly record struct SelectItemPacket(
             Description == other.Description &&
             DX == other.DX &&
             DY == other.DY &&
-            Rotating == other.Rotating &&
             Distance == other.Distance &&
-            AnchorX == other.AnchorX &&
-            AnchorY == other.AnchorY &&
-            HasEffect == other.HasEffect &&
-            RadiusHalfCells == other.RadiusHalfCells &&
-            DiffCells == other.DiffCells &&
-            CenterDistance == other.CenterDistance &&
-            BitArrayEqualityComparer.Default.Equals(Highlight, other.Highlight) &&
-            CellTypes.SequenceEqual(other.CellTypes);
+            Rotating == other.Rotating &&
+            BitArrayEqualityComparer.Default.Equals(Highlight, other.Highlight);
     }
 
     public override int GetHashCode()
@@ -137,20 +93,9 @@ public readonly record struct SelectItemPacket(
         hc.Add(Description);
         hc.Add(DX);
         hc.Add(DY);
-        hc.Add(Rotating);
         hc.Add(Distance);
-        hc.Add(AnchorX);
-        hc.Add(AnchorY);
-        hc.Add(HasEffect);
-        hc.Add(RadiusHalfCells);
-        hc.Add(DiffCells);
-        hc.Add(CenterDistance);
+        hc.Add(Rotating);
         hc.Add(Highlight, BitArrayEqualityComparer.Default);
-        foreach (PlacementCellType cell in CellTypes)
-        {
-            hc.Add(cell);
-        }
-
         return hc.ToHashCode();
     }
 }

@@ -8,15 +8,6 @@ namespace MinesServer.Networking.Tests.Server.Inventory;
 
 internal sealed class SelectItemTest : RootServerPacketTest<SelectItemPacket>
 {
-    // Длина битмаски и словаря клеток обязана совпадать с сеткой DX*DY:
-    // декодер выводит обе длины из DX/DY, а не из остатка кадра.
-    private static readonly PlacementCellType[] CellTypes =
-    [
-        PlacementCellType.None, PlacementCellType.Wall, PlacementCellType.None,
-        PlacementCellType.Corner, PlacementCellType.Door, PlacementCellType.Corner,
-        PlacementCellType.Road, PlacementCellType.Road, PlacementCellType.Road,
-    ];
-
     public override SelectItemPacket Packet => new(
         ItemType.ProtonBomb,
         "Протонная бомба",
@@ -27,35 +18,20 @@ internal sealed class SelectItemTest : RootServerPacketTest<SelectItemPacket>
         true,
         // Провод выравнивает битмаску до кратного 32 бит, декодер
         // восстанавливает выровненную длину; значимых бит — DX * DY.
-        new BitArray(Enumerable.Range(0, 32).Select(x => x < 9 && x % 3 == 0).ToArray()),
-        1,
-        1,
-        CellTypes,
-        HasEffect: true,
-        RadiusHalfCells: 4,
-        DiffCells: 1,
-        CenterDistance: 3);
+        new BitArray(Enumerable.Range(0, 32).Select(x => x < 9 && x % 3 == 0).ToArray()));
 }
 
-internal sealed class SelectItemWithoutEffectTest : RootServerPacketTest<SelectItemPacket>
+internal sealed class SelectItemEmptyGeometryTest : RootServerPacketTest<SelectItemPacket>
 {
-    // Ветка без блока эффекта: три байта за флагом не пишутся и при
-    // декодировании обязаны прочесться нулями, иначе равенство записей
-    // разойдётся с равенством кадров.
+    // Неустанавливаемый предмет: нулевая геометрия и пустая битмаска —
+    // legacy-конвенция «превью нет».
     public override SelectItemPacket Packet => new(
         ItemType.C190,
         "C-190",
-        "Направленный предмет без геометрии и эффекта.",
+        "Направленный предмет без геометрии.",
         0,
         0,
         0,
         true,
-        new BitArray(0),
-        0,
-        0,
-        [],
-        HasEffect: false,
-        RadiusHalfCells: 0,
-        DiffCells: 0,
-        CenterDistance: 0);
+        new BitArray(0));
 }
