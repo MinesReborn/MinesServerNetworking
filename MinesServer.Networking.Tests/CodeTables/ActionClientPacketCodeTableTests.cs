@@ -30,6 +30,7 @@ internal sealed class ActionClientPacketCodeTableTests
             Assert.That(ActionClientPacketCodeProvider.GetPacketCode<ClickCellPacket>(), Is.EqualTo((byte)10));
             Assert.That(ActionClientPacketCodeProvider.GetPacketCode<MovePacket>(), Is.EqualTo((byte)11));
             Assert.That(ActionClientPacketCodeProvider.GetPacketCode<RotatePacket>(), Is.EqualTo((byte)12));
+            Assert.That(ActionClientPacketCodeProvider.GetPacketCode<ToggleFriendlyFirePacket>(), Is.EqualTo((byte)13));
         });
     }
 
@@ -49,8 +50,8 @@ internal sealed class ActionClientPacketCodeTableTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(ActionClientPacketCodeProvider.IsValid((byte)13), Is.False);
-            Assert.That(ActionClientPacketCodeProvider.TryGetDecoder((byte)13, out _), Is.False);
+            Assert.That(ActionClientPacketCodeProvider.IsValid((byte)14), Is.False);
+            Assert.That(ActionClientPacketCodeProvider.TryGetDecoder((byte)14, out _), Is.False);
         });
     }
 }
