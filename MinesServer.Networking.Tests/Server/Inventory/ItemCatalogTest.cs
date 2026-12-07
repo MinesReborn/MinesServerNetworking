@@ -11,13 +11,13 @@ internal sealed class ItemCatalogTest : RootServerPacketTest<ItemCatalogPacket>
     private static ItemMetadataEntry[] Entries() =>
     [
         new(ItemType.Gun, "Клановая пушка", "Ставится кланом",
-            Width: 3, Height: 3, Distance: 2, AnchorX: 1, AnchorY: 1,
+            Distance: 2, AnchorX: 1, AnchorY: 1,
             RadiusHalfCells: 40, DiffCells: 20, CenterDistance: 2),
         new(ItemType.PlasmBomb, "Плазменная бомба", "Взрыв в клетке перед роботом",
-            Width: 0, Height: 0, Distance: 0, AnchorX: 0, AnchorY: 0,
+            Distance: 0, AnchorX: 0, AnchorY: 0,
             RadiusHalfCells: 7, DiffCells: 3, CenterDistance: 1),
         new(ItemType.Rem, "Ремонт", "Чинит",
-            Width: 0, Height: 0, Distance: 0, AnchorX: 0, AnchorY: 0,
+            Distance: 0, AnchorX: 0, AnchorY: 0,
             RadiusHalfCells: 0, DiffCells: 0, CenterDistance: 0),
     ];
 

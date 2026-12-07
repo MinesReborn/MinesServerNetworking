@@ -8,26 +8,24 @@ namespace MinesServer.Networking.Server.Packets.Inventory;
 /// <summary>
 /// Одна запись каталога предметов <see cref="ItemCatalogPacket"/>: метаданные
 /// и данные превью (якорь установки и параметры круга поражения). Признак
-/// неустанавливаемого предмета — нулевая геометрия (Width = Height = Distance = 0,
-/// legacy-конвенция): якорь за ней не пишется. Блока эффекта нет при
-/// RadiusHalfCells = 0: за радиусом не пишутся DiffCells/CenterDistance.
+/// неустанавливаемого предмета — Distance = 0: якорь за ним не пишется. Блока
+/// эффекта нет при RadiusHalfCells = 0: за радиусом не пишутся
+/// DiffCells/CenterDistance.
 /// </summary>
 /// <remarks>
 /// Геометрия установки: якорная клетка мира — <c>игрок + направление ×
-/// Distance</c>, якорь внутри сетки — (AnchorX, AnchorY); клиент прикладывает
-/// голограмму-канвас (арт размером ровно Width×Height клеток, контент на клетках
-/// футпринта) углом в <c>якорь − (AnchorX, AnchorY)</c>. Эффект — параметры
-/// серверного круга поражения: радиус в полуклетках, граница квадрата
-/// итерации (DiffCells), дистанция центра от игрока (CenterDistance).
-/// Блоки независимы: бомба несёт эффект без геометрии установки, пушка —
-/// оба блока.
+/// Distance</c>, якорь внутри сетки — (AnchorX, AnchorY). Размеры сетки
+/// клиент берёт из канваса арта (ровно Width×Height клеток, контент на
+/// клетках футпринта) и прикладывает канвас углом в
+/// <c>якорь − (AnchorX, AnchorY)</c>. Эффект — параметры серверного круга
+/// поражения: радиус в полуклетках, граница квадрата итерации (DiffCells),
+/// дистанция центра от игрока (CenterDistance). Блоки независимы: бомба несёт
+/// эффект без якоря, пушка — оба блока.
 /// </remarks>
 public readonly record struct ItemMetadataEntry(
     ItemType Item,
     string Name,
     string Description,
-    byte Width,
-    byte Height,
     byte Distance,
     byte AnchorX,
     byte AnchorY,
@@ -35,7 +33,7 @@ public readonly record struct ItemMetadataEntry(
     byte DiffCells,
     byte CenterDistance) : INetworkPacket<ItemMetadataEntry>
 {
-    private bool IsPlaceable => Width > 0 && Height > 0;
+    private bool IsPlaceable => Distance > 0;
 
     private bool HasEffect => RadiusHalfCells > 0;
 
@@ -45,7 +43,7 @@ public readonly record struct ItemMetadataEntry(
         Name.Length * 2 + // Name
         sizeof(ushort) + // Description.Length
         Description.Length * 2 + // Description
-        sizeof(byte) * 3 + // Width + Height + Distance
+        sizeof(byte) + // Distance
         (IsPlaceable ? sizeof(byte) * 2 : 0) + // AnchorX + AnchorY
         sizeof(byte) + // RadiusHalfCells
         (HasEffect ? sizeof(byte) * 2 : 0); // DiffCells + CenterDistance
@@ -56,8 +54,6 @@ public readonly record struct ItemMetadataEntry(
         writer.Write(Item);
         writer.WriteU1PrefixedUtf16(Name);
         writer.WriteU2PrefixedUtf16(Description);
-        writer.Write(Width);
-        writer.Write(Height);
         writer.Write(Distance);
         if (IsPlaceable)
         {
@@ -81,18 +77,16 @@ public readonly record struct ItemMetadataEntry(
         ItemType item = reader.Read<ItemType>();
         string name = reader.ReadU1PrefixedUtf16(out _);
         string description = reader.ReadU2PrefixedUtf16(out _);
-        byte width = reader.ReadU1();
-        byte height = reader.ReadU1();
+        // Distance = 0 — предмет не ставится: якорь за ним не пишется, в записи
+        // нули, чтобы равенство записей совпадало с равенством кадров.
         byte distance = reader.ReadU1();
-        // Нулевая геометрия — предмет не ставится: якорь за ней не пишется,
-        // в записи нули, чтобы равенство записей совпадало с равенством кадров.
-        bool placeable = width > 0 && height > 0;
+        bool placeable = distance > 0;
         byte anchorX = placeable ? reader.ReadU1() : (byte)0;
         byte anchorY = placeable ? reader.ReadU1() : (byte)0;
         byte radiusHalfCells = reader.ReadU1();
         byte diffCells = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
         byte centerDistance = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
-        return new ItemMetadataEntry(item, name, description, width, height, distance,
+        return new ItemMetadataEntry(item, name, description, distance,
             anchorX, anchorY, radiusHalfCells, diffCells, centerDistance);
     }
 
@@ -101,8 +95,6 @@ public readonly record struct ItemMetadataEntry(
         return Item == other.Item &&
             Name == other.Name &&
             Description == other.Description &&
-            Width == other.Width &&
-            Height == other.Height &&
             Distance == other.Distance &&
             AnchorX == other.AnchorX &&
             AnchorY == other.AnchorY &&
@@ -117,8 +109,6 @@ public readonly record struct ItemMetadataEntry(
         hc.Add(Item);
         hc.Add(Name);
         hc.Add(Description);
-        hc.Add(Width);
-        hc.Add(Height);
         hc.Add(Distance);
         hc.Add(AnchorX);
         hc.Add(AnchorY);
