@@ -22,5 +22,6 @@ public sealed class ActionClientPacketCodeProvider : NetworkPacketCodeProvider<I
         Register<MovePacket>();
         Register<RotatePacket>();
         Register<ToggleFriendlyFirePacket>();
+        Register<ResetAuthPacket>();
     }
 }
