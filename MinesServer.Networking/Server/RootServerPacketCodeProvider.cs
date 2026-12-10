@@ -68,5 +68,9 @@ public sealed class RootServerPacketCodeProvider : NetworkPacketCodeProvider<IRo
         Register<ChatListPacket>();
         Register<MovementSpeedPacket>();
         Register<LoadingTipPacket>();
+        // Новые пакеты дописываются в конец: вставка в середину сдвигает коды
+        // всех последующих пакетов и рвёт провод.
+        Register<ItemCatalogPacket>();
+        Register<FriendlyFireStatePacket>();
     }
 }

@@ -16,7 +16,7 @@ using MinesServer.Networking.Server.Packets.World;
 namespace MinesServer.Networking.Tests.CodeTables;
 
 /// <summary>
-/// Снапшот таблицы кодов серверных пакетов (0–48).
+/// Снапшот таблицы кодов серверных пакетов (0–49).
 ///
 /// Код — позиция вызова Register, нигде не записанная явно, поэтому перестановка
 /// молча перенумеровывает протокол, и падение приходит не в тестах, а в игре.
@@ -80,6 +80,8 @@ internal sealed class RootServerPacketCodeTableTests
             Assert.That(RootServerPacketCodeProvider.GetPacketCode<ChatListPacket>(), Is.EqualTo((ushort)46));
             Assert.That(RootServerPacketCodeProvider.GetPacketCode<MovementSpeedPacket>(), Is.EqualTo((ushort)47));
             Assert.That(RootServerPacketCodeProvider.GetPacketCode<LoadingTipPacket>(), Is.EqualTo((ushort)48));
+            Assert.That(RootServerPacketCodeProvider.GetPacketCode<ItemCatalogPacket>(), Is.EqualTo((ushort)49));
+            Assert.That(RootServerPacketCodeProvider.GetPacketCode<FriendlyFireStatePacket>(), Is.EqualTo((ushort)50));
         });
     }
 
@@ -103,8 +105,8 @@ internal sealed class RootServerPacketCodeTableTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(RootServerPacketCodeProvider.IsValid((ushort)49), Is.False);
-            Assert.That(RootServerPacketCodeProvider.TryGetDecoder((ushort)49, out _), Is.False);
+            Assert.That(RootServerPacketCodeProvider.IsValid((ushort)51), Is.False);
+            Assert.That(RootServerPacketCodeProvider.TryGetDecoder((ushort)51, out _), Is.False);
         });
     }
 }
