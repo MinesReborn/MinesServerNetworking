@@ -95,7 +95,7 @@
 | 14 | PlayerInfoPacket | `u4 PlayerId; u4 BotId; tail-UTF16 Nickname` | метаданные игрока (привязка BotId ↔ PlayerId ↔ ник) |
 | 15 | ShowClanPacket | blit 2: `u2 ClanId` | вступление в клан / отображение клана |
 | 16 | DeselectItemPacket | пустой | сбросить выбор предмета на клиенте |
-| 17 | InventoryPacket | `tail: повтор (u1 ItemType; i8 delta)` | инвентарь: дельты по типам предметов (снимок с записью на каждый известный тип — авторитетный) |
+| 17 | InventoryPacket | `tail: повтор (u1 ItemType; i8 delta)` | инвентарь: дельты по типам предметов; снимок авторитетен, если записей ≥ числа типов каталога (`ItemCatalogPacket`) — клиент пересобирает инвентарь только из присутствующих типов, отсутствующие выпадают |
 | 18 | SelectItemPacket | `u1 ItemType; u1-UTF16 Name; u2-UTF16 Description; u1 DX; u1 DY; u1 Distance; bool Rotating; i4[] Highlight (битмаска ⌈DX·DY/32⌉, row-major `row·DX+col`)` | раскладка выбранного предмета: имя, описание, геометрия размещения (сетка DX×DY, дистанция якоря), подсветка клеток; не-размещаемые несут нулевую геометрию |
 | 19 | MissionArrowPacket | blit 4: `u2 X; u2 Y` | стрелка задания на карте |
 | 20 | MissionProgressPacket | blit 16: `i8 Current; i8 Max` | прогресс задания |
@@ -181,7 +181,15 @@
 |---|---|---|
 | `VisualEffect` | u1, 20 значений | Bz, Death, BombTick, Boom, Dizz, EMI, TpIn, TpOut, NoHp, NoHpSmall, Smoke, Volcano, C190, Crystal, Pull, Push, Heal, Hurt, GunShot, PlaceDeny |
 | `AudioEventType` | u1, 18 значений | Bz, Death, BombTick, Boom, Destroy, Dizz, EMI, Geology, Geopack, TpIn, TpOut, Volcano, C190, Heal, Hurt, GunShot, Music, Alarm |
-| `ItemType` | u1 | ~63 именованных + диапазон кастомных `Jobs=200…`; `None=255`. Бомбы — PlasmBomb/ProtonBomb/RazBomb; пак-здания — Teleport, Resp, Up, Market, Gun, Gate, Storage, Crafter, … |
+| `ItemType` | u1 | 64 именованных `0–50` + `200–212` (`Jobs=200…`); `None=255` — sentinel; свободные слоты `51–199`, `213–254`. Бомбы — PlasmBomb/ProtonBomb/RazBomb; пак-здания — Teleport, Resp, Up, Market, Gun, Gate, Storage, Crafter, … |
+
+Значения перечислений — часть провода: не переупорядочивать и не
+переиспользовать. Для `ItemType` это критично вдвойне: сервер хранит
+инвентарь, ордера, казну и награды миссий байтами этих значений, поэтому
+сдвиг или переиспользование слота молча меняет смысл сохранённых записей
+(подробнее — §7 `DB_SCHEMA.md` сервера). Защита от сдвига — тест
+`ItemType_ValuesMatchMasterData` (`MinesServer.Tests/Networking/`
+сервера; своей копии в репе протокола нет).
 | `CellType` | u1 | ~100 значений с пропусками: `0` Unloaded (тёмнота), `2` WorldEdge, `29` BuildingRoad, `32` Empty, пески/камни/породы/кристаллы 50–122 (`GRock=122`) |
 | `SkillType` | i1 (знаковое) | ~60 навыков + `Unknown=-1` |
 | `Direction` | u1 | Down, Left, Up, Right |
