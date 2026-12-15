@@ -9,8 +9,7 @@ public enum BuildingEffectShape : byte
     /// <summary>Зоны эффекта нет — остальные байты блока нулевые.</summary>
     None = 0,
 
-    /// <summary>Круг: <c>RadiusHalfCells</c> — радиус в полуклетках,
-    /// <c>DiffCells</c> — граница сканирующего квадрата (зеркало
-    /// серверного IterateCircle).</summary>
+    /// <summary>Круг: <c>RadiusHalfCells</c> — радиус в полуклетках;
+    /// граница перебора выводится из радиуса.</summary>
     Circle = 1,
 }

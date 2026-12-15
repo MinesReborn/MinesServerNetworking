@@ -12,13 +12,13 @@ internal sealed class ItemCatalogTest : RootServerPacketTest<ItemCatalogPacket>
     [
         new(ItemType.Gun, "Клановая пушка", "Ставится кланом",
             Distance: 2, AnchorX: 1, AnchorY: 1,
-            RadiusHalfCells: 40, DiffCells: 20, CenterDistance: 2),
+            RadiusHalfCells: 40, CenterDistance: 2),
         new(ItemType.PlasmBomb, "Плазменная бомба", "Взрыв в клетке перед роботом",
             Distance: 0, AnchorX: 0, AnchorY: 0,
-            RadiusHalfCells: 7, DiffCells: 3, CenterDistance: 1),
+            RadiusHalfCells: 7, CenterDistance: 1),
         new(ItemType.Rem, "Ремонт", "Чинит",
             Distance: 0, AnchorX: 0, AnchorY: 0,
-            RadiusHalfCells: 0, DiffCells: 0, CenterDistance: 0),
+            RadiusHalfCells: 0, CenterDistance: 0),
     ];
 
     public override ItemCatalogPacket Packet => new(Entries());

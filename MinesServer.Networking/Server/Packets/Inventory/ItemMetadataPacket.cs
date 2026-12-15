@@ -9,8 +9,9 @@ namespace MinesServer.Networking.Server.Packets.Inventory;
 /// Одна запись каталога предметов <see cref="ItemCatalogPacket"/>: метаданные
 /// и данные превью (якорь установки и параметры круга поражения). Признак
 /// неустанавливаемого предмета — Distance = 0: якорь за ним не пишется. Блока
-/// эффекта нет при RadiusHalfCells = 0: за радиусом не пишутся
-/// DiffCells/CenterDistance.
+/// эффекта нет при RadiusHalfCells = 0: за радиусом не пишется
+/// CenterDistance. Зона эффекта — круг радиуса RadiusHalfCells/2 клеток;
+/// граница перебора сервера выводится из радиуса и не передаётся.
 /// </summary>
 /// <remarks>
 /// Геометрия установки: якорная клетка мира — <c>игрок + направление ×
@@ -18,8 +19,9 @@ namespace MinesServer.Networking.Server.Packets.Inventory;
 /// клиент берёт из канваса арта (ровно Width×Height клеток, контент на
 /// клетках футпринта) и прикладывает канвас углом в
 /// <c>якорь − (AnchorX, AnchorY)</c>. Эффект — параметры серверного круга
-/// поражения: радиус в полуклетках, граница квадрата итерации (DiffCells),
-/// дистанция центра от игрока (CenterDistance). Блоки независимы: бомба несёт
+/// поражения: радиус в полуклетках (зона — круг этого радиуса; граница
+/// перебора сервера выводится из радиуса), дистанция центра от игрока
+/// (CenterDistance). Блоки независимы: бомба несёт
 /// эффект без якоря, пушка — оба блока.
 /// </remarks>
 public readonly record struct ItemMetadataEntry(
@@ -30,7 +32,6 @@ public readonly record struct ItemMetadataEntry(
     byte AnchorX,
     byte AnchorY,
     byte RadiusHalfCells,
-    byte DiffCells,
     byte CenterDistance) : INetworkPacket<ItemMetadataEntry>
 {
     private bool IsPlaceable => Distance > 0;
@@ -46,7 +47,7 @@ public readonly record struct ItemMetadataEntry(
         sizeof(byte) + // Distance
         (IsPlaceable ? sizeof(byte) * 2 : 0) + // AnchorX + AnchorY
         sizeof(byte) + // RadiusHalfCells
-        (HasEffect ? sizeof(byte) * 2 : 0); // DiffCells + CenterDistance
+        (HasEffect ? sizeof(byte) : 0); // CenterDistance
 
     public int Encode(Span<byte> output)
     {
@@ -64,7 +65,6 @@ public readonly record struct ItemMetadataEntry(
         writer.Write(RadiusHalfCells);
         if (HasEffect)
         {
-            writer.Write(DiffCells);
             writer.Write(CenterDistance);
         }
 
@@ -84,10 +84,9 @@ public readonly record struct ItemMetadataEntry(
         byte anchorX = placeable ? reader.ReadU1() : (byte)0;
         byte anchorY = placeable ? reader.ReadU1() : (byte)0;
         byte radiusHalfCells = reader.ReadU1();
-        byte diffCells = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
         byte centerDistance = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
         return new ItemMetadataEntry(item, name, description, distance,
-            anchorX, anchorY, radiusHalfCells, diffCells, centerDistance);
+            anchorX, anchorY, radiusHalfCells, centerDistance);
     }
 
     public bool Equals(ItemMetadataEntry other)
@@ -99,7 +98,6 @@ public readonly record struct ItemMetadataEntry(
             AnchorX == other.AnchorX &&
             AnchorY == other.AnchorY &&
             RadiusHalfCells == other.RadiusHalfCells &&
-            DiffCells == other.DiffCells &&
             CenterDistance == other.CenterDistance;
     }
 
@@ -113,7 +111,6 @@ public readonly record struct ItemMetadataEntry(
         hc.Add(AnchorX);
         hc.Add(AnchorY);
         hc.Add(RadiusHalfCells);
-        hc.Add(DiffCells);
         hc.Add(CenterDistance);
         return hc.ToHashCode();
     }
