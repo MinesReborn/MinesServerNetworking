@@ -9,13 +9,13 @@ namespace MinesServer.Networking.Server.Packets.Inventory;
 /// Единственный источник точных данных превью на клиенте — якорь сетки внутри
 /// футпринта (AnchorX, AnchorY) и параметры круга поражения (RadiusHalfCells,
 /// CenterDistance) едут здесь, в момент выбора. Признак неустанавливаемого
-/// предмета — нулевая геометрия; предмета без боевого применения —
+/// предмета — Distance = 0; предмета без боевого применения —
 /// RadiusHalfCells = 0.
 /// </summary>
 /// <remarks>
-/// Клиент строит превью из канваса арта (ровно Width×Height клеток) и якоря,
-/// поэтому DX/DY/Rotating — legacy-сведения; битмаска клеток legacy-формата
-/// с провода убрана. Геометрия установки: якорная клетка мира —
+/// Размеры сетки клиент берёт из канваса арта (ровно Width×Height клеток),
+/// поэтому legacy-габариты DX/DY, флаг Rotating и битмаска клеток с провода
+/// убраны. Геометрия установки: якорная клетка мира —
 /// <c>игрок + направление × Distance</c>, якорь внутри сетки —
 /// (AnchorX, AnchorY). Эффект — параметры серверного круга поражения:
 /// радиус в полуклетках (зона — круг радиуса RadiusHalfCells/2 клеток;
@@ -28,10 +28,7 @@ public readonly record struct SelectItemPacket(
     ItemType Item,
     string Name,
     string Description,
-    byte DX,
-    byte DY,
     byte Distance,
-    bool Rotating,
     byte AnchorX,
     byte AnchorY,
     byte RadiusHalfCells,
@@ -49,10 +46,7 @@ public readonly record struct SelectItemPacket(
         Name.Length * 2 + // Name
         sizeof(ushort) + // Description.Length
         Description.Length * 2 + // Description
-        sizeof(byte) + // DX
-        sizeof(byte) + // DY
         sizeof(byte) + // Distance
-        sizeof(bool) + // Rotating
         (IsPlaceable ? sizeof(byte) * 2 : 0) + // AnchorX + AnchorY
         sizeof(byte) + // RadiusHalfCells
         (HasEffect ? sizeof(byte) : 0); // CenterDistance
@@ -63,10 +57,7 @@ public readonly record struct SelectItemPacket(
         writer.Write(Item);
         writer.WriteU1PrefixedUtf16(Name);
         writer.WriteU2PrefixedUtf16(Description);
-        writer.Write(DX);
-        writer.Write(DY);
         writer.Write(Distance);
-        writer.Write(Rotating);
         if (IsPlaceable)
         {
             writer.Write(AnchorX);
@@ -88,18 +79,15 @@ public readonly record struct SelectItemPacket(
         ItemType item = reader.Read<ItemType>();
         string name = reader.ReadU1PrefixedUtf16(out _);
         string description = reader.ReadU2PrefixedUtf16(out _);
-        byte dx = reader.ReadU1();
-        byte dy = reader.ReadU1();
-        byte distance = reader.ReadU1();
-        bool rotating = reader.Read<bool>();
         // Distance = 0 — предмет не ставится: якорь за ним не пишется, в записи
         // нули, чтобы равенство записей совпадало с равенством кадров.
+        byte distance = reader.ReadU1();
         bool placeable = distance > 0;
         byte anchorX = placeable ? reader.ReadU1() : (byte)0;
         byte anchorY = placeable ? reader.ReadU1() : (byte)0;
         byte radiusHalfCells = reader.ReadU1();
         byte centerDistance = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
-        return new SelectItemPacket(item, name, description, dx, dy, distance, rotating,
+        return new SelectItemPacket(item, name, description, distance,
             anchorX, anchorY, radiusHalfCells, centerDistance);
     }
 
@@ -108,10 +96,7 @@ public readonly record struct SelectItemPacket(
         return Item == other.Item &&
             Name == other.Name &&
             Description == other.Description &&
-            DX == other.DX &&
-            DY == other.DY &&
             Distance == other.Distance &&
-            Rotating == other.Rotating &&
             AnchorX == other.AnchorX &&
             AnchorY == other.AnchorY &&
             RadiusHalfCells == other.RadiusHalfCells &&
@@ -124,10 +109,7 @@ public readonly record struct SelectItemPacket(
         hc.Add(Item);
         hc.Add(Name);
         hc.Add(Description);
-        hc.Add(DX);
-        hc.Add(DY);
         hc.Add(Distance);
-        hc.Add(Rotating);
         hc.Add(AnchorX);
         hc.Add(AnchorY);
         hc.Add(RadiusHalfCells);

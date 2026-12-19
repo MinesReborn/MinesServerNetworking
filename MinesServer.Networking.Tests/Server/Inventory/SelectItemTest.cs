@@ -9,11 +9,8 @@ internal sealed class SelectItemTest : RootServerPacketTest<SelectItemPacket>
         ItemType.ProtonBomb,
         "Протонная бомба",
         "Взрывает 8 клеток вокруг.",
-        3,
-        3,
+        // Геометрия + эффект: якорь и оба байта круга едут за дистанцией.
         5,
-        true,
-        // Геометрия + эффект: якорь и оба байта круга едут за legacy-габаритами.
         1,
         2,
         4,
@@ -22,7 +19,7 @@ internal sealed class SelectItemTest : RootServerPacketTest<SelectItemPacket>
 
 internal sealed class SelectItemEmptyGeometryTest : RootServerPacketTest<SelectItemPacket>
 {
-    // Неустанавливаемый предмет без боевого применения: нулевая геометрия —
+    // Неустанавливаемый предмет без боевого применения: Distance = 0 —
     // legacy-конвенция «превью нет»; якорь и CenterDistance за нулями на
     // проводе не пишутся.
     public override SelectItemPacket Packet => new(
@@ -30,9 +27,6 @@ internal sealed class SelectItemEmptyGeometryTest : RootServerPacketTest<SelectI
         "C-190",
         "Направленный предмет без геометрии.",
         0,
-        0,
-        0,
-        true,
         0,
         0,
         0,
@@ -50,9 +44,6 @@ internal sealed class SelectItemEffectWithoutGeometryTest : RootServerPacketTest
         0,
         0,
         0,
-        false,
-        0,
-        0,
         7,
         1);
 }
@@ -64,10 +55,7 @@ internal sealed class SelectItemGeometryWithoutEffectTest : RootServerPacketTest
         ItemType.Teleport,
         "Телепорт",
         "Переносит робота.",
-        3,
-        6,
         1,
-        false,
         1,
         1,
         0,
