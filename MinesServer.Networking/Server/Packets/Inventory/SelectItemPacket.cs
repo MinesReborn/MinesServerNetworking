@@ -1,7 +1,6 @@
 using MinesServer.Data;
 using MinesServer.Utils;
 using System;
-using System.Collections;
 
 namespace MinesServer.Networking.Server.Packets.Inventory;
 
@@ -14,18 +13,16 @@ namespace MinesServer.Networking.Server.Packets.Inventory;
 /// RadiusHalfCells = 0.
 /// </summary>
 /// <remarks>
-/// Клиент раскладывает Highlight плоским индексом <c>row * DX + column</c>
-/// (строка 0 — верхняя), поэтому длина битмаски — ровно DX * DY с выравниванием
-/// до кратного 32 бит. Размеры сетки клиент берёт из канваса арта (ровно
-/// Width×Height клеток), поэтому DX/DY и Highlight — legacy-сведения, по ним
-/// клиент сверяется, но голограмму строит по якорю. Геометрия установки:
-/// якорная клетка мира — <c>игрок + направление × Distance</c>, якорь внутри
-/// сетки — (AnchorX, AnchorY). Эффект — параметры серверного круга поражения:
-/// радиус в полуклетках (зона — круг радиуса RadiusHalfCells/2 клеток; граница
-/// перебора сервера выводится из радиуса), дистанция центра от игрока
-/// (CenterDistance). За Distance = 0 якорь не пишется, за RadiusHalfCells = 0
-/// — CenterDistance: нули в структуре, чтобы равенство записей совпадало с
-/// равенством кадров.
+/// Клиент строит превью из канваса арта (ровно Width×Height клеток) и якоря,
+/// поэтому DX/DY/Rotating — legacy-сведения; битмаска клеток legacy-формата
+/// с провода убрана. Геометрия установки: якорная клетка мира —
+/// <c>игрок + направление × Distance</c>, якорь внутри сетки —
+/// (AnchorX, AnchorY). Эффект — параметры серверного круга поражения:
+/// радиус в полуклетках (зона — круг радиуса RadiusHalfCells/2 клеток;
+/// граница перебора сервера выводится из радиуса), дистанция центра от
+/// игрока (CenterDistance). За Distance = 0 якорь не пишется, за
+/// RadiusHalfCells = 0 — CenterDistance: нули в структуре, чтобы равенство
+/// записей совпадало с равенством кадров.
 /// </remarks>
 public readonly record struct SelectItemPacket(
     ItemType Item,
@@ -35,15 +32,12 @@ public readonly record struct SelectItemPacket(
     byte DY,
     byte Distance,
     bool Rotating,
-    BitArray Highlight,
     byte AnchorX,
     byte AnchorY,
     byte RadiusHalfCells,
     byte CenterDistance) : IRootServerPacket<SelectItemPacket>
 {
     public ushort PacketCode => RootServerPacketCodeProvider.GetPacketCode<SelectItemPacket>();
-
-    private int BitmaskIntCount => (DX * DY + 31) / 32;
 
     private bool IsPlaceable => Distance > 0;
 
@@ -59,7 +53,6 @@ public readonly record struct SelectItemPacket(
         sizeof(byte) + // DY
         sizeof(byte) + // Distance
         sizeof(bool) + // Rotating
-        BitmaskIntCount * 4 + // Highlight
         (IsPlaceable ? sizeof(byte) * 2 : 0) + // AnchorX + AnchorY
         sizeof(byte) + // RadiusHalfCells
         (HasEffect ? sizeof(byte) : 0); // CenterDistance
@@ -74,9 +67,6 @@ public readonly record struct SelectItemPacket(
         writer.Write(DY);
         writer.Write(Distance);
         writer.Write(Rotating);
-        int[] bitmask = new int[BitmaskIntCount];
-        Highlight.CopyTo(bitmask, 0);
-        writer.WriteArray(bitmask);
         if (IsPlaceable)
         {
             writer.Write(AnchorX);
@@ -102,7 +92,6 @@ public readonly record struct SelectItemPacket(
         byte dy = reader.ReadU1();
         byte distance = reader.ReadU1();
         bool rotating = reader.Read<bool>();
-        var highlight = new BitArray(reader.ReadArray<int>((dx * dy + 31) / 32));
         // Distance = 0 — предмет не ставится: якорь за ним не пишется, в записи
         // нули, чтобы равенство записей совпадало с равенством кадров.
         bool placeable = distance > 0;
@@ -111,7 +100,7 @@ public readonly record struct SelectItemPacket(
         byte radiusHalfCells = reader.ReadU1();
         byte centerDistance = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
         return new SelectItemPacket(item, name, description, dx, dy, distance, rotating,
-            highlight, anchorX, anchorY, radiusHalfCells, centerDistance);
+            anchorX, anchorY, radiusHalfCells, centerDistance);
     }
 
     public bool Equals(SelectItemPacket other)
@@ -123,7 +112,6 @@ public readonly record struct SelectItemPacket(
             DY == other.DY &&
             Distance == other.Distance &&
             Rotating == other.Rotating &&
-            BitArrayEqualityComparer.Default.Equals(Highlight, other.Highlight) &&
             AnchorX == other.AnchorX &&
             AnchorY == other.AnchorY &&
             RadiusHalfCells == other.RadiusHalfCells &&
@@ -140,7 +128,6 @@ public readonly record struct SelectItemPacket(
         hc.Add(DY);
         hc.Add(Distance);
         hc.Add(Rotating);
-        hc.Add(Highlight, BitArrayEqualityComparer.Default);
         hc.Add(AnchorX);
         hc.Add(AnchorY);
         hc.Add(RadiusHalfCells);
