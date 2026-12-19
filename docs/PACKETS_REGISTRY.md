@@ -2,7 +2,7 @@
 
 Полный реестр wire-формата. Коды позиционные (порядок `Register<T>()`),
 направления: **C→S** — клиент→сервер (код в кадре `uint8`), **S→C** —
-сервер→клиент (код `uint16`). Всего 116 типов: 31 + 15 + 51 + 6 + 13.
+сервер→клиент (код `uint16`). Всего 115 типов: 31 + 15 + 50 + 6 + 13.
 
 **Обозначения:** `u1/u2/u4/i4/i8/f4` — целые/float фиксированной ширины;
 `bool` — 1 байт; `u1-ASCII`/`u2-ASCII` — ASCII-строка с префиксом длины 1/2 байта;
@@ -74,7 +74,7 @@
 | 13 | ToggleFriendlyFirePacket | пустой | переключить дружественный огонь клана |
 | 14 | ResetAuthPacket | пустой | сброс сохранённой аутентификации (забыть токен) |
 
-## 3. Корневые серверные пакеты (S→C, таблица `RootServerPacketCodeProvider`, 51)
+## 3. Корневые серверные пакеты (S→C, таблица `RootServerPacketCodeProvider`, 50)
 
 | Код | Пакет | Поля | Условие вызова |
 |---:|---|---|---|
@@ -95,8 +95,8 @@
 | 14 | PlayerInfoPacket | `u4 PlayerId; u4 BotId; tail-UTF16 Nickname` | метаданные игрока (привязка BotId ↔ PlayerId ↔ ник) |
 | 15 | ShowClanPacket | blit 2: `u2 ClanId` | вступление в клан / отображение клана |
 | 16 | DeselectItemPacket | пустой | сбросить выбор предмета на клиенте |
-| 17 | InventoryPacket | `tail: повтор (u1 ItemType; i8 delta)` | инвентарь: дельты по типам предметов; снимок авторитетен, если записей ≥ числа типов каталога (`ItemCatalogPacket`) — клиент пересобирает инвентарь только из присутствующих типов, отсутствующие выпадают |
-| 18 | SelectItemPacket | `u1 ItemType; u1-UTF16 Name; u2-UTF16 Description; u1 DX; u1 DY; u1 Distance; bool Rotating; i4[] Highlight (битмаска ⌈DX·DY/32⌉, row-major `row·DX+col`)` | раскладка выбранного предмета: имя, описание, геометрия размещения (сетка DX×DY, дистанция якоря), подсветка клеток; не-размещаемые несут нулевую геометрию |
+| 17 | InventoryPacket | `tail: повтор (u1 ItemType; i8 delta)` | инвентарь: дельты по типам предметов; снимок авторитетен, если записей ≥ числа известных типов (полный enum `ItemType`) — клиент пересобирает инвентарь только из присутствующих типов, отсутствующие выпадают |
+| 18 | SelectItemPacket | `u1 ItemType; u1-UTF16 Name; u2-UTF16 Description; u1 DX; u1 DY; u1 Distance; bool Rotating; i4[] Highlight (битмаска ⌈DX·DY/32⌉, row-major `row·DX+col`); [u1 AnchorX; u1 AnchorY — только если Distance>0]; u1 RadiusHalfCells; [u1 CenterDistance — только если RadiusHalfCells>0]` | данные выбранного предмета: имя, описание, геометрия размещения (сетка DX×DY, дистанция якоря), подсветка клеток и точные данные превью — якорь сетки внутри футпринта и круг поражения (радиус в полуклетках; зона — круг RadiusHalfCells/2, граница перебора выводится из радиуса). Не-размещаемые несут нулевую геометрию и якорь не пишут; предметы без боевого применения — RadiusHalfCells = 0 и CenterDistance не пишут |
 | 19 | MissionArrowPacket | blit 4: `u2 X; u2 Y` | стрелка задания на карте |
 | 20 | MissionProgressPacket | blit 16: `i8 Current; i8 Max` | прогресс задания |
 | 21 | AutoMineStatePacket | blit 1: `bool Enabled` | состояние автокопания |
@@ -127,8 +127,7 @@
 | 46 | ChatListPacket | `tail: повтор (u1-ASCII Tag; u1-UTF16 Name; ChatMessagePacket last)` | список чатов с последним сообщением |
 | 47 | MovementSpeedPacket | `tail: повтор (u1 CellType; u2 cooldown)` | кулдаун шага по типу клетки (дорога быстрее) |
 | 48 | LoadingTipPacket | `u1-UTF16 Tip` (пустой = совета нет) | совет на экране загрузки/входа |
-| 49 | ItemCatalogPacket | `u2 count + N × ItemMetadataEntry` | каталог предметов (метаданные; одна запись на ItemType) |
-| 50 | FriendlyFireStatePacket | blit 1: `bool Enabled` | состояние дружественного огня |
+| 49 | FriendlyFireStatePacket | blit 1: `bool Enabled` | состояние дружественного огня |
 
 ### Вложенные структуры (не зарегистрированы в код-таблицах)
 
@@ -139,7 +138,6 @@
 | `AssetsDefinitionPacket` | `u1-ASCII Filename; u1-ASCII ETag; u4 SizeBytes` | манифест ассетов в `WorldInitPacket` |
 | `CellConfigurationPacket` | blit 15: `u1 Properties (Passable1/Breakable2/DropsShadow4/ReceivesShadow8/Blending16/Glowing32); u1 RenderLayer; u1 OutlineKind; u1 ReliefGroup; u1 AnimationType; u1 AnimationPalette; f4 FrameAnimationSpeed; i4 MapColor; u1 TextureAnchorKind` | конфиг клетки; `MapColor` — серверная заглушка, реальная палитра карты живёт у клиента; 256 записей на мир |
 | `CellDecalEntry` | `u1-ASCII TextureName; u2 count + byte[] cells` | декали по клеткам в `WorldInitPacket` |
-| `ItemMetadataEntry` | `u1 ItemType; u1-UTF16 Name; u2-UTF16 Description; u1 Distance; [u1 AnchorX; u1 AnchorY — только если Distance>0]; u1 RadiusHalfCells; [u1 DiffCells; u1 CenterDistance — только если RadiusHalfCells>0]` | записи `ItemCatalogPacket` (геометрия размещения + эффект-блок) |
 | `RuntimeAssetEntryPacket` | `u1-ASCII Filename; u1-ASCII ETag` | элементы `RuntimeAssetRequestPacket` |
 
 ## 4. RT-события (внутри `HBPacket`, код 36, таблица `HBPacketCodeProvider`, 6)

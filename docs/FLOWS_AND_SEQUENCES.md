@@ -16,7 +16,7 @@ sequenceDiagram
         S->>C: OutdatedClientPacket(0) + DisconnectPacket(5)
     else токен валиден
         S->>C: WorldInitPacket(32): имя/размер мира, группы тайлов,<br/>манифест ассетов (Filename, ETag, SizeBytes), 256 × CellConfigurationPacket, декали
-        S->>C: PlayerInfoPacket(14), HealthPacket(10), LevelPacket(12),<br/>BasketPacket(7), CurrencyPacket(8), MovementSpeedPacket(47), ItemCatalogPacket(49), ClientConfigPacket(33)
+        S->>C: PlayerInfoPacket(14), HealthPacket(10), LevelPacket(12),<br/>BasketPacket(7), CurrencyPacket(8), MovementSpeedPacket(47), ClientConfigPacket(33)
         S->>C: RobotInfoPacket(37) (метаданные робота, ретраи)
         S->>C: AuthTokenPacket(43) — токен сессии на следующий вход
     else токена нет (первый вход)
