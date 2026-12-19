@@ -6,23 +6,21 @@ namespace MinesServer.Networking.Server.Packets.Inventory;
 
 /// <summary>
 /// Данные выбранного предмета: название, описание и полная геометрия превью.
-/// Единственный источник точных данных превью на клиенте — якорь сетки внутри
-/// футпринта (AnchorX, AnchorY) и параметры круга поражения (RadiusHalfCells,
-/// CenterDistance) едут здесь, в момент выбора. Признак неустанавливаемого
-/// предмета — Distance = 0; предмета без боевого применения —
-/// RadiusHalfCells = 0.
+/// Единственный источник точных данных превью на клиенте — целевая клетка
+/// (Distance), якорь сетки внутри футпринта (AnchorX, AnchorY) и радиус круга
+/// поражения (RadiusHalfCells) едут здесь, в момент выбора. Целевая клетка
+/// одна на предмет: у ставящихся это якорная клетка футпринта, у предметов
+/// без футпринта (бомбы) — клетка применения.
 /// </summary>
 /// <remarks>
-/// Размеры сетки клиент берёт из канваса арта (ровно Width×Height клеток),
-/// поэтому legacy-габариты DX/DY, флаг Rotating и битмаска клеток с провода
-/// убраны. Геометрия установки: якорная клетка мира —
-/// <c>игрок + направление × Distance</c>, якорь внутри сетки —
-/// (AnchorX, AnchorY). Эффект — параметры серверного круга поражения:
-/// радиус в полуклетках (зона — круг радиуса RadiusHalfCells/2 клеток;
-/// граница перебора сервера выводится из радиуса), дистанция центра от
-/// игрока (CenterDistance). За Distance = 0 якорь не пишется, за
-/// RadiusHalfCells = 0 — CenterDistance: нули в структуре, чтобы равенство
-/// записей совпадало с равенством кадров.
+/// Все поля безусловны: у предметов без сетки якорь нулевой, у предметов без
+/// боевого применения радиус нулевой. Размеры сетки клиент берёт из канваса
+/// арта (ровно Width×Height клеток), поэтому legacy-габариты DX/DY, флаг
+/// Rotating, битмаска клеток и отдельная дистанция центра эффекта с провода
+/// убраны. Геометрия: целевая клетка мира — <c>игрок + направление ×
+/// Distance</c>, якорь внутри сетки — (AnchorX, AnchorY). Зона — круг
+/// радиуса RadiusHalfCells/2 клеток с центром в целевой клетке; граница
+/// перебора сервера выводится из радиуса и не передаётся.
 /// </remarks>
 public readonly record struct SelectItemPacket(
     ItemType Item,
@@ -31,14 +29,9 @@ public readonly record struct SelectItemPacket(
     byte Distance,
     byte AnchorX,
     byte AnchorY,
-    byte RadiusHalfCells,
-    byte CenterDistance) : IRootServerPacket<SelectItemPacket>
+    byte RadiusHalfCells) : IRootServerPacket<SelectItemPacket>
 {
     public ushort PacketCode => RootServerPacketCodeProvider.GetPacketCode<SelectItemPacket>();
-
-    private bool IsPlaceable => Distance > 0;
-
-    private bool HasEffect => RadiusHalfCells > 0;
 
     public int Size =>
         sizeof(ItemType) + // Item
@@ -47,9 +40,9 @@ public readonly record struct SelectItemPacket(
         sizeof(ushort) + // Description.Length
         Description.Length * 2 + // Description
         sizeof(byte) + // Distance
-        (IsPlaceable ? sizeof(byte) * 2 : 0) + // AnchorX + AnchorY
-        sizeof(byte) + // RadiusHalfCells
-        (HasEffect ? sizeof(byte) : 0); // CenterDistance
+        sizeof(byte) + // AnchorX
+        sizeof(byte) + // AnchorY
+        sizeof(byte); // RadiusHalfCells
 
     public int Encode(Span<byte> output)
     {
@@ -58,18 +51,9 @@ public readonly record struct SelectItemPacket(
         writer.WriteU1PrefixedUtf16(Name);
         writer.WriteU2PrefixedUtf16(Description);
         writer.Write(Distance);
-        if (IsPlaceable)
-        {
-            writer.Write(AnchorX);
-            writer.Write(AnchorY);
-        }
-
+        writer.Write(AnchorX);
+        writer.Write(AnchorY);
         writer.Write(RadiusHalfCells);
-        if (HasEffect)
-        {
-            writer.Write(CenterDistance);
-        }
-
         return writer.Position;
     }
 
@@ -79,16 +63,12 @@ public readonly record struct SelectItemPacket(
         ItemType item = reader.Read<ItemType>();
         string name = reader.ReadU1PrefixedUtf16(out _);
         string description = reader.ReadU2PrefixedUtf16(out _);
-        // Distance = 0 — предмет не ставится: якорь за ним не пишется, в записи
-        // нули, чтобы равенство записей совпадало с равенством кадров.
         byte distance = reader.ReadU1();
-        bool placeable = distance > 0;
-        byte anchorX = placeable ? reader.ReadU1() : (byte)0;
-        byte anchorY = placeable ? reader.ReadU1() : (byte)0;
+        byte anchorX = reader.ReadU1();
+        byte anchorY = reader.ReadU1();
         byte radiusHalfCells = reader.ReadU1();
-        byte centerDistance = radiusHalfCells > 0 ? reader.ReadU1() : (byte)0;
         return new SelectItemPacket(item, name, description, distance,
-            anchorX, anchorY, radiusHalfCells, centerDistance);
+            anchorX, anchorY, radiusHalfCells);
     }
 
     public bool Equals(SelectItemPacket other)
@@ -99,8 +79,7 @@ public readonly record struct SelectItemPacket(
             Distance == other.Distance &&
             AnchorX == other.AnchorX &&
             AnchorY == other.AnchorY &&
-            RadiusHalfCells == other.RadiusHalfCells &&
-            CenterDistance == other.CenterDistance;
+            RadiusHalfCells == other.RadiusHalfCells;
     }
 
     public override int GetHashCode()
@@ -113,7 +92,6 @@ public readonly record struct SelectItemPacket(
         hc.Add(AnchorX);
         hc.Add(AnchorY);
         hc.Add(RadiusHalfCells);
-        hc.Add(CenterDistance);
         return hc.ToHashCode();
     }
 }

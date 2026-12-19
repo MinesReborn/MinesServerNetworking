@@ -6,22 +6,19 @@ namespace MinesServer.Networking.Tests.Server.Inventory;
 internal sealed class SelectItemTest : RootServerPacketTest<SelectItemPacket>
 {
     public override SelectItemPacket Packet => new(
-        ItemType.ProtonBomb,
-        "Протонная бомба",
-        "Взрывает 8 клеток вокруг.",
-        // Геометрия + эффект: якорь и оба байта круга едут за дистанцией.
-        5,
-        1,
+        ItemType.Gun,
+        "Клановая пушка",
+        "Ставится кланом.",
+        // Пак с сеткой и зоной: целевая клетка — якорь установки, радиус 20 клеток.
         2,
-        4,
-        1);
+        1,
+        1,
+        40);
 }
 
-internal sealed class SelectItemEmptyGeometryTest : RootServerPacketTest<SelectItemPacket>
+internal sealed class SelectItemEmptyTest : RootServerPacketTest<SelectItemPacket>
 {
-    // Неустанавливаемый предмет без боевого применения: Distance = 0 —
-    // legacy-конвенция «превью нет»; якорь и CenterDistance за нулями на
-    // проводе не пишутся.
+    // Расходник без геометрии и без эффекта: целевая клетка нулевая.
     public override SelectItemPacket Packet => new(
         ItemType.C190,
         "C-190",
@@ -29,35 +26,32 @@ internal sealed class SelectItemEmptyGeometryTest : RootServerPacketTest<SelectI
         0,
         0,
         0,
-        0,
         0);
 }
 
-internal sealed class SelectItemEffectWithoutGeometryTest : RootServerPacketTest<SelectItemPacket>
+internal sealed class SelectItemBombTest : RootServerPacketTest<SelectItemPacket>
 {
-    // Бомба: геометрии нет (Distance = 0, якорь не пишется), эффект есть —
-    // блок круга пишется и без якоря.
+    // Бомба: футпринта нет (якорь нулевой), целевая клетка — клетка применения,
+    // зона — круг вокруг неё.
     public override SelectItemPacket Packet => new(
         ItemType.PlasmBomb,
         "Плазменная бомба",
         "Взрыв в клетке перед роботом.",
+        1,
         0,
         0,
-        0,
-        7,
-        1);
+        7);
 }
 
-internal sealed class SelectItemGeometryWithoutEffectTest : RootServerPacketTest<SelectItemPacket>
+internal sealed class SelectItemPackWithoutEffectTest : RootServerPacketTest<SelectItemPacket>
 {
-    // Ставящийся пак без боевого применения: якорь пишется, блока эффекта нет.
+    // Ставящийся пак без боевого применения: целевая клетка и якорь есть, радиус нулевой.
     public override SelectItemPacket Packet => new(
         ItemType.Teleport,
         "Телепорт",
         "Переносит робота.",
+        2,
         1,
         1,
-        1,
-        0,
         0);
 }
