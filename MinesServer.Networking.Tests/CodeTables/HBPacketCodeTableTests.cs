@@ -62,7 +62,7 @@ internal sealed class HBPacketCodeTableTests
         {
             region,
             new RemoveBuildingPacket(42, 43),
-            new BuildingPacket(1, 2, Data.BuildingType.Gun, 0, 0),
+            new BuildingPacket(1, 2, Data.BuildingType.Gun, 0, 0, Data.BuildingEffectShape.Circle, 40),
         });
         var frame = new global::MinesServer.Networking.Server.Packets.ServerPacket(hub);
 
