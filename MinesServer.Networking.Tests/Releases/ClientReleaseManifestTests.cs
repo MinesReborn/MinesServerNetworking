@@ -122,6 +122,8 @@ internal sealed class ClientReleaseManifestTests
             Assert.That(parsed.Modulus, Is.EqualTo(_publicKey.Modulus));
             Assert.That(parsed.Exponent, Is.EqualTo(_publicKey.Exponent));
             Assert.That(parsed.D, Is.Null);
+            Assert.That(Newtonsoft.Json.Linq.JObject.Parse(json).Properties().Select(property => property.Name),
+                Is.EqualTo(new[] { "Modulus", "Exponent" }));
             Assert.That(fromFullKey.Modulus, Is.EqualTo(_publicKey.Modulus));
             Assert.That(fromFullKey.D, Is.Null);
             Assert.That(fromFullKey.P, Is.Null);

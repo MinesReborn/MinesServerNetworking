@@ -292,7 +292,7 @@ public static class ClientReleaseManifestCodec
         }
 
         return JsonConvert.SerializeObject(
-            new RSAParameters { Modulus = publicKey.Modulus, Exponent = publicKey.Exponent },
+            new { publicKey.Modulus, publicKey.Exponent },
             Formatting.Indented);
     }
 
