@@ -31,7 +31,7 @@ Wire-код пакета — **позиция вызова `Register<T>()`** в 
 
 | Провайдер | Файл | Кодов | Адресует |
 |---|---|---:|---|
-| `RootClientPacketCodeProvider` | `Client/RootClientPacketCodeProvider.cs` | 31 | корневые клиентские пакеты |
+| `RootClientPacketCodeProvider` | `Client/RootClientPacketCodeProvider.cs` | 33 | корневые клиентские пакеты |
 | `ActionClientPacketCodeProvider` | `Client/Packets/ActionClientPacketCodeProvider.cs` | 15 | игровые действия внутри `ActionClientPacket` |
 | `RootServerPacketCodeProvider` | `Server/RootServerPacketCodeProvider.cs` | 51 | корневые серверные пакеты |
 | `HBPacketCodeProvider` | `Server/Packets/World/HBPacketCodeProvider.cs` | 6 | RT-события внутри `HBPacket` |

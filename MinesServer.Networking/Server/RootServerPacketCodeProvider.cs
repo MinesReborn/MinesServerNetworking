@@ -71,5 +71,6 @@ public sealed class RootServerPacketCodeProvider : NetworkPacketCodeProvider<IRo
         // Новые пакеты дописываются в конец: вставка в середину сдвигает коды
         // всех последующих пакетов и рвёт провод.
         Register<FriendlyFireStatePacket>();
+        Register<ClientUpdateInfoPacket>();
     }
 }

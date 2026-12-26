@@ -40,6 +40,9 @@ sequenceDiagram
 — клиент показывает причину и открывает `UpdateURL`. `HardwareFingerprint` —
 заявление клиента (не аутентификация); `AuthToken` — единственный credential.
 
+Клиенту с самообновлением тот же гейт проходит без кика — см. сценарий
+«Обновление клиента» в конце документа.
+
 ## 2. Загрузка мира и постоянная синхронизация
 
 ```mermaid
@@ -156,3 +159,37 @@ sequenceDiagram
     Note over C,S: Пауза ответов → сервер разрывает соединение: DisconnectPacket(5, Reason)
     Note over C,S: ReconnectPacket(6) — сигнал возобновить подключение;<br/>механики resume в протоколе нет: клиент входит заново через ClientHello
 ```
+
+## 6. Обновление клиента
+
+Самообновляющийся клиент узнаёт о релизе из `ClientUpdateInfoPacket(50)` и
+переносит файлы по HTTP из каталога релиза (манифест — [PACKETS_REGISTRY.md §8](PACKETS_REGISTRY.md)).
+
+```mermaid
+sequenceDiagram
+    participant C as Клиент (версия v)
+    participant S as Сервер
+    participant H as HTTP-каталог релиза
+
+    C->>S: ClientHelloPacket(0) — ClientVersion = v
+    alt v ниже минимума, самообновления нет
+        S->>C: OutdatedClientPacket(0) + DisconnectPacket(5) — причина и ссылка
+    else v ниже минимума, самообновление есть
+        S->>C: ClientUpdateInfoPacket(50)(Latest, Min, BaseUrl)
+        S->>C: DisconnectPacket(5) — в мир не пускаем
+    else v между минимумом и актуальной версией
+        S->>C: PingPacket(23), ClientUpdateInfoPacket(50) — вход продолжается
+    end
+    Note over C: v ниже Min — обновление обязательно; иначе — в фоне, не мешая игре
+    C->>H: GET BaseUrl + платформа + manifest.json, manifest.sig
+    Note over C: Подпись проверяется до разбора JSON; документ меняется — обновление отменяется
+    C->>S: ClientUpdateStatePacket(32)(Latest, Downloading, %)
+    C->>H: GET files/<путь> — только отсутствующие или с другим SHA-256
+    C->>S: ClientUpdateStatePacket(32)(Latest, Ready)
+    Note over C: Применение: замена файлов, перезапуск, вход заново уже с новой версией
+    C->>S: ClientUpdateStatePacket(32)(Latest, Applying)
+```
+
+Публикация релиза при онлайне: тот же `ClientUpdateInfoPacket` уходит всем,
+кому он новее, — дальше цепочка та же. Отчёты `ClientUpdateStatePacket` идут
+только по соединению, в котором пришёл `ClientUpdateInfoPacket`.
