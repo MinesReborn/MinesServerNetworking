@@ -1,9 +1,11 @@
 {
   "name": "darkar25.kern.data",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "displayName": "Kern Data Types",
   "description": "Networking protocol wire data types",
   "unity": "6000.7",
   "documentationUrl": "https://github.com/darkar25/MinesServerNetworking",
-  "dependencies": {}
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  }
 }

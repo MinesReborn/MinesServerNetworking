@@ -11,7 +11,7 @@ using MinesServer.Networking.Client.Packets.Utilities;
 namespace MinesServer.Networking.Tests.CodeTables;
 
 /// <summary>
-/// Снапшот таблицы кодов клиентских пакетов (0–30).
+/// Снапшот таблицы кодов клиентских пакетов (0–32).
 ///
 /// Таблица уже расходилась с серверной: клиент добавил
 /// <c>OpenProgramListClickPacket</c>, сервер о нём не знал, коды после 18
@@ -19,6 +19,8 @@ namespace MinesServer.Networking.Tests.CodeTables;
 /// Новые пакеты регистрируются только в конец списка обеих сторон.
 /// <c>ChooseChatPacket (29)</c> удалён по ревью PR: выбор чата = запрос
 /// истории по тегу, и код 29 занял <c>ChatMessageClickPacket</c>.
+/// Код 31 держит заглушка <c>ReservedRootClientPacket31</c> — слот закреплён
+/// за <c>OpenUpClickPacket</c>, который влетает отдельной правкой на её место.
 /// </summary>
 internal sealed class RootClientPacketCodeTableTests
 {
@@ -58,6 +60,8 @@ internal sealed class RootClientPacketCodeTableTests
             Assert.That(RootClientPacketCodeProvider.GetPacketCode<OpenChatListPacket>(), Is.EqualTo((byte)28));
             Assert.That(RootClientPacketCodeProvider.GetPacketCode<ChatMessageClickPacket>(), Is.EqualTo((byte)29));
             Assert.That(RootClientPacketCodeProvider.GetPacketCode<ClientReadyPacket>(), Is.EqualTo((byte)30));
+            Assert.That(RootClientPacketCodeProvider.GetPacketCode<ReservedRootClientPacket31>(), Is.EqualTo((byte)31));
+            Assert.That(RootClientPacketCodeProvider.GetPacketCode<ClientUpdateStatePacket>(), Is.EqualTo((byte)32));
         });
     }
 
@@ -81,8 +85,8 @@ internal sealed class RootClientPacketCodeTableTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(RootClientPacketCodeProvider.IsValid((byte)31), Is.False);
-            Assert.That(RootClientPacketCodeProvider.TryGetDecoder((byte)31, out _), Is.False);
+            Assert.That(RootClientPacketCodeProvider.IsValid((byte)33), Is.False);
+            Assert.That(RootClientPacketCodeProvider.TryGetDecoder((byte)33, out _), Is.False);
         });
     }
 }

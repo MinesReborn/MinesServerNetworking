@@ -46,5 +46,9 @@ public sealed class RootClientPacketCodeProvider : NetworkPacketCodeProvider<IRo
         Register<OpenChatListPacket>();
         Register<ChatMessageClickPacket>();
         Register<ClientReadyPacket>();
+        // 31 — заглушка: слот закреплён за OpenUpClickPacket (влетает отдельной
+        // правкой на место заглушки), чтобы следующим пакетам не сдвигаться.
+        Register<ReservedRootClientPacket31>();
+        Register<ClientUpdateStatePacket>();
     }
 }
